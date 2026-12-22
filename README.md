@@ -195,7 +195,7 @@ OpenTofu publishes prebuilt binaries but no source tarball, and its tags are not
 
 ## Updates
 
-The project checks the releases of [opentofu/opentofu](https://github.com/opentofu/opentofu/releases) every 15 minutes. A release is picked up once it is 24 hours old; pre-releases are skipped, and so are patch releases of an older series, such as 1.12.8 after 1.13.1. The new version and the commit of its tag are then committed to `package.yml` and the images are rebuilt. Only the newest release is built; tags of older versions stay as they were last built.
+The project checks the releases of [opentofu/opentofu](https://github.com/opentofu/opentofu/releases) several times a day. A release is picked up once it is 24 hours old; pre-releases are skipped, and so are patch releases of an older series, such as 1.12.8 after 1.13.1. The new version and the commit of its tag are then committed to `package.yml` and the images are rebuilt. Only the newest release is built; tags of older versions stay as they were last built.
 
 The Go release that builds OpenTofu follows Go's stable releases. Each new stable release is committed to `package.yml` once it is a day old, and the images are rebuilt with it. OpenTofu often raises the Go version its `go.mod` requires in a patch release, and such a release does not build until the pin is at least that version.
 

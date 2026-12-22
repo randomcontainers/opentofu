@@ -9,8 +9,8 @@ homepage: https://opentofu.org/
 # ISC, and the Unicode data in go-textseg: Unicode-DFS-2016 for v15 and
 # Unicode-3.0 for v17. go-digest's LICENSE.docs (CC-BY-SA-4.0) covers its
 # documentation, which is not compiled in. The release of each version carries
-# OpenTofu's source, and the image carries the source zips of the MPL-2.0
-# modules.
+# OpenTofu's source, and the image carries the source archives of the
+# MPL-2.0 modules.
 license: MPL-2.0 AND Apache-2.0 AND MIT AND BSD-3-Clause AND BSD-2-Clause AND ISC AND Unicode-DFS-2016 AND Unicode-3.0
 source-release: true
 upstream:

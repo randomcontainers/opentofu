@@ -10,7 +10,9 @@
 # third-party code, does not count. The zip is the one the go command
 # downloaded from the module proxy into the module cache, so run the script
 # in the build stage after `go mod verify`, which checks the cache against
-# go.sum.
+# go.sum. A module that go.mod replaces with a directory has no such zip: the
+# directory is packed as <destination>/<module path>.tar.gz. Run the script in
+# the main module's directory, which such paths are relative to.
 #
 # MPL 2.0 section 3.2 asks that whoever distributes a binary built from MPL
 # files also makes their source available; these zips carry it in the image.
@@ -45,17 +47,20 @@ is_mpl() {
 }
 
 # A replaced module is listed as a dep line followed by its => line, and the
-# replacement is what was compiled.
+# replacement is what was compiled. When that is a directory, such as a copy
+# kept in the main module's repository, the module keeps the path and version
+# of its dep line, followed by the directory.
 go version -m "$bin" | awk -F '\t' '
-  $2 == "dep" { if (m != "") print m, v; m = $3; v = $4; next }
-  $2 == "=>" { m = $3; v = $4; next }
-  END { if (m != "") print m, v }
+  $2 == "dep" { if (m != "") print m, v, d; m = $3; v = $4; d = ""; next }
+  $2 == "=>" { if ($3 ~ /^\.?\.?\//) d = $3; else { m = $3; v = $4 } next }
+  END { if (m != "") print m, v, d }
 ' > "$work/modules"
 test -s "$work/modules" || { echo "$bin lists no modules" >&2; exit 1; }
 
-while read -r mod ver; do
-  src="$modcache/$(escape "$mod")@$(escape "$ver")"
-  test -d "$src" || { echo "$mod $ver is not in the module cache" >&2; exit 1; }
+while read -r mod ver dir; do
+  src=$dir
+  if [ -z "$dir" ]; then src="$modcache/$(escape "$mod")@$(escape "$ver")"; fi
+  test -d "$src" || { echo "$mod $ver: $src is missing" >&2; exit 1; }
   mpl=
   for f in "$src"/*; do
     case ${f##*/} in
@@ -71,6 +76,12 @@ while read -r mod ver; do
     esac
   done
   if [ -z "$mpl" ]; then continue; fi
+  if [ -n "$dir" ]; then
+    mkdir -p "$dest/${mod%/*}"
+    tar -C "$dir/.." -czf "$dest/$mod.tar.gz" "${dir##*/}"
+    echo "$mod.tar.gz"
+    continue
+  fi
   zip="$modcache/cache/download/$(escape "$mod")/@v/$(escape "$ver").zip"
   test -f "$zip" || { echo "$mod $ver: $zip is missing" >&2; exit 1; }
   mkdir -p "$dest/${mod%/*}"

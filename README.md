@@ -191,13 +191,13 @@ Each platform image also carries an SPDX SBOM that lists every distro package wi
 docker buildx imagetools inspect ghcr.io/randomcontainers/opentofu:latest --format '{{ json .SBOM }}'
 ```
 
-OpenTofu publishes prebuilt binaries but no source tarball, and its tags are not signed, so each version is pinned to the commit of its tag. The build clones the `v<version>` tag of [opentofu/opentofu](https://github.com/opentofu/opentofu) and stops unless the tag points to the commit recorded in `package.yml`. The Go toolchain is downloaded from Go's release server (dl.google.com, as linked from go.dev/dl) and checked against the SHA-256 in the Dockerfile, and the Go modules come from the Go module proxy and are checked against OpenTofu's `go.sum`. The binary records the commit it was built from, and `buildinfo` lists it with the Go modules.
+OpenTofu publishes prebuilt binaries but no source tarball, and its tags are not signed, so each version is pinned to the commit of its tag. The build clones the `v<version>` tag of [opentofu/opentofu](https://github.com/opentofu/opentofu) and stops unless the tag points to the commit recorded in `package.yml`. The Go toolchain is downloaded from Go's release server (dl.google.com, as linked from go.dev/dl) and checked against the SHA-256 in `package.yml` and against its signature, made with Google's Linux package signing key (fingerprint `EB4C 1BFD 4F04 2F6D DDCC EC91 7721 F63B D38B 4796`, kept in [keys/google-linux.gpg](keys/google-linux.gpg)), and the Go modules come from the Go module proxy and are checked against OpenTofu's `go.sum`. The binary records the commit it was built from, and `buildinfo` lists it with the Go modules.
 
 ## Updates
 
 The project checks the releases of [opentofu/opentofu](https://github.com/opentofu/opentofu/releases) every 15 minutes. A release is picked up once it is 24 hours old; pre-releases are skipped, and so are patch releases of an older series, such as 1.12.8 after 1.13.1. The new version and the commit of its tag are then committed to `package.yml` and the images are rebuilt. Only the newest release is built; tags of older versions stay as they were last built.
 
-The Go toolchain is pinned in the Dockerfiles and raised by hand when Go publishes a security release, and each raise rebuilds the images of the current version. OpenTofu often raises the Go version its `go.mod` requires in a patch release, and such a release does not build until the pin is at least that version.
+The Go release that builds OpenTofu follows Go's stable releases. Each new stable release is committed to `package.yml` once it is a day old, and the images are rebuilt with it. OpenTofu often raises the Go version its `go.mod` requires in a patch release, and such a release does not build until the pin is at least that version.
 
 The images of the current version are also rebuilt when the Ubuntu or Alpine base image changes, the default ones when a new OpenSSH client image is published, and all of them at least every 7 days, so distro security fixes reach the current tags.
 
@@ -207,6 +207,10 @@ The images of the current version are also rebuilt when the Ubuntu or Alpine bas
 docker build -f Dockerfile.ubuntu --target slim \
   --build-arg VERSION=<version> \
   --build-arg SOURCE_COMMIT=<commit from package.yml> \
+  --build-arg GO_AMD64_VERSION=<go-amd64 version from package.yml> \
+  --build-arg GO_AMD64_SHA256=<go-amd64 sha256 from package.yml> \
+  --build-arg GO_ARM64_VERSION=<go-arm64 version from package.yml> \
+  --build-arg GO_ARM64_SHA256=<go-arm64 sha256 from package.yml> \
   -t opentofu:local .
 ```
 
@@ -226,8 +230,8 @@ The default image adds Git from Ubuntu or Alpine (GPL-2.0-only) and the OpenSSH 
 
 MPL-2.0, and the GPL for Git in the default image, require whoever distributes a binary to make its source available to its recipients. The source code for each image:
 
-- OpenTofu: every version has a GitHub release in this repository, named `v<version>`, with `opentofu-<version>.tar.gz`, an archive of the commit its tag points to. The build applies no patches.
-- Go modules under MPL-2.0: the module zips in `/usr/local/share/randomcontainers/opentofu/mpl-sources/`, downloaded from the Go module proxy and checked against `go.sum`. A module that OpenTofu builds from a copy in its own repository, such as go-getter in `go-vendor/`, is there as a `.tar.gz` of that directory. `/usr/local/share/randomcontainers/opentofu/source` lists the OpenTofu commit, these archives and the release.
+- OpenTofu: every version has a GitHub release in this repository, named `v<version>`, with `opentofu-<version>.tar.gz`, an archive of the commit its tag points to. The build applies no patches. The release also has Go's archive for each architecture, which built the images, with its signature.
+- Go modules under MPL-2.0: the module zips in `/usr/local/share/randomcontainers/opentofu/mpl-sources/`, downloaded from the Go module proxy and checked against `go.sum`. A module that OpenTofu builds from a copy in its own repository, such as go-getter in `go-vendor/`, is there as a `.tar.gz` of that directory. `/usr/local/share/randomcontainers/opentofu/source` lists the OpenTofu commit, the Go release, these archives and the release that holds OpenTofu's source.
 - Build scripts: this repository at the commit in the image's `org.opencontainers.image.revision` label. The Dockerfiles hold every build flag.
 - Ubuntu packages, including Git in the default image: the source packages on [Launchpad](https://launchpad.net/ubuntu) for the versions listed in the SBOM. `apt-get source <package>=<version>` fetches a version that is still in the Ubuntu archive.
 - Alpine packages, including Git in the default image: Alpine has no source packages. For the versions listed in the SBOM, the source is the APKBUILD and patches in [aports](https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable), branch `3.24-stable`, and the archives on [distfiles.alpinelinux.org](https://distfiles.alpinelinux.org/distfiles/v3.24/).

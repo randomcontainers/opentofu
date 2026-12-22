@@ -29,6 +29,35 @@ upstream:
     url: https://github.com/opentofu/opentofu.git
     tag: v{version}
     commit: a8c66aa9a311848e96a078ef0f6b7d65df149a0e
+  extra-artifacts:
+    # Go for each architecture, signed with Google's Linux package signing key
+    # in keys/google-linux.gpg. The reconciler moves version and sha256 to each
+    # new stable release once it is a day old. The build stops when the two
+    # versions differ.
+    go-amd64:
+      version: 1.27.5
+      url: https://dl.google.com/go/go{version}.linux-amd64.tar.gz
+      signature: https://dl.google.com/go/go{version}.linux-amd64.tar.gz.asc
+      sha256: 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+      track:
+        source: html-index
+        url: https://go.dev/dl/?mode=json
+        pattern: '^ *"version": "go(?P<version>\d+\.\d+\.\d+)",$'
+        versioning: semver
+        cooldown: 1d
+        skip: []
+    go-arm64:
+      version: 1.27.5
+      url: https://dl.google.com/go/go{version}.linux-arm64.tar.gz
+      signature: https://dl.google.com/go/go{version}.linux-arm64.tar.gz.asc
+      sha256: 6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
+      track:
+        source: html-index
+        url: https://go.dev/dl/?mode=json
+        pattern: '^ *"version": "go(?P<version>\d+\.\d+\.\d+)",$'
+        versioning: semver
+        cooldown: 1d
+        skip: []
 image:
   entrypoint: [tofu]
   cmd: [--help]

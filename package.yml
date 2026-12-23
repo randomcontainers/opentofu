@@ -22,13 +22,13 @@ upstream:
   tag-pattern: '^v(\d+\.\d+\.\d+)$'
   version-template: '{1}'
   versioning: semver
-  version: 1.13.12
+  version: 1.13.13
   # The release assets are prebuilt binaries and packages, with no source
   # tarball, so the build compiles the tag.
   git:
     url: https://github.com/opentofu/opentofu.git
     tag: v{version}
-    commit: a8c66aa9a311848e96a078ef0f6b7d65df149a0e
+    commit: 2128d3c7da4842278db50c96dc22df2ce578095b
   extra-artifacts:
     # Go for each architecture, signed with Google's Linux package signing key
     # in keys/google-linux.gpg. The reconciler moves version and sha256 to each
